@@ -40,6 +40,27 @@ Twitch IRC (websocket) ──► collector.py ──► chat.csv ──► app.p
    share over time. It also holds the controls — channel name, save, start,
    stop — which it writes to `config.json` for the collector to pick up.
 
+## Model performance
+
+Fine-tuned from `bert-base-cased` on `df_final_emotions.csv` (~34,000 short
+texts, 5 classes), stratified 80/20 split, AdamW lr 2e-5, batch 16,
+`MAX_LEN = 32`, early stopping on validation loss (best epoch: 1 of 3 run).
+Held-out test set: 6,811 examples.
+
+| Emotion | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| joy (*alegría*) | 0.766 | 0.846 | 0.804 | 1,597 |
+| anger (*enojo*) | 0.735 | 0.717 | 0.726 | 1,612 |
+| sadness (*tristeza*) | 0.756 | 0.657 | 0.703 | 1,310 |
+| fear (*miedo*) | 0.561 | 0.725 | 0.632 | 592 |
+| neutral | 0.640 | 0.592 | 0.615 | 1,700 |
+
+**Accuracy 0.705 · F1 macro 0.696 · F1 weighted 0.704.** Joy is the easiest
+class; neutral is the weakest, as expected for a catch-all class, and fear
+has the least training support. Training accuracy kept rising (0.66 → 0.77)
+while validation loss worsened after epoch 1, so the saved `best_model.pt`
+is the epoch-1 checkpoint — the honest number, not the last one.
+
 ## Run it
 
 ```bash
@@ -75,7 +96,8 @@ at chat speed, CPU inference per message is workable, GPU is comfortable.
 ## Limitations
 
 - **Weights and training data are not published.** Without `best_model.pt`
-  the code shows the full system but cannot classify. <!-- TODO César: dataset de entrenamiento y accuracy, si los recuerdas -->
+  the code shows the full system but cannot classify. Test metrics are in
+  Model performance above; the training CSV itself is not in the repo.
 - **Short, noisy text.** `MAX_LEN = 32` fits chat messages, but emote spam,
   copypasta and one-word reactions carry little emotion signal; the dashboard
   is best read as an aggregate pulse, not per-message truth.
